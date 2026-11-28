@@ -9,18 +9,39 @@ function EditTenantContent() {
   
   const [properties, setProperties] = useState([]);
   const [formData, setFormData] = useState({
-    first_name: '', last_name: '', phone: '', email: '', property_id: '', status: 'Active'
+    first_name: '', last_name: '', phone: '', email: '', unit_id: '', property_id: '', status: 'Active'
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Fetch all properties and their units
     fetch('/api/properties').then(res => res.json()).then(data => setProperties(data));
+    
+    // Fetch the specific tenant data
     fetch('/api/tenants').then(res => res.json()).then(data => {
       const tenantToEdit = data.find(t => t.id.toString() === id);
-      if (tenantToEdit) setFormData({ ...tenantToEdit, property_id: tenantToEdit.property_id || '' });
+      if (tenantToEdit) {
+        setFormData({ 
+          ...tenantToEdit, 
+          unit_id: tenantToEdit.unit_id ? tenantToEdit.unit_id.toString() : '',
+          property_id: tenantToEdit.property_id ? tenantToEdit.property_id.toString() : '' 
+        });
+      }
       setLoading(false);
     });
   }, [id]);
+
+  const handleUnitSelect = (e) => {
+    const selectedUnitId = e.target.value;
+    // Find which property this unit belongs to
+    let selectedPropId = '';
+    properties.forEach(prop => {
+      if (prop.units.some(u => u.id.toString() === selectedUnitId)) {
+        selectedPropId = prop.id;
+      }
+    });
+    setFormData({ ...formData, unit_id: selectedUnitId, property_id: selectedPropId });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -64,20 +85,25 @@ function EditTenantContent() {
           <input type="email" value={formData.email || ''} className="w-full border p-2 rounded-lg" 
             onChange={(e) => setFormData({...formData, email: e.target.value})} />
         </div>
-        <div>
-          <label className="block text-sm text-gray-600 mb-1">Assign Property</label>
-          <select required value={formData.property_id} className="w-full border p-2 rounded-lg" 
-            onChange={(e) => setFormData({...formData, property_id: e.target.value})}>
-            <option value="">Select a Property</option>
-            {/* Show if it's Available OR if it's the property this tenant currently lives in */}
+        
+        <div className="col-span-2">
+          <label className="block text-sm text-gray-600 mb-1">Assign Unit</label>
+          <select required value={formData.unit_id} className="w-full border p-2 rounded-lg" onChange={handleUnitSelect}>
+            <option value="">Select a Unit</option>
             {properties.map(prop => (
-              (prop.status === 'Available' || prop.id.toString() === formData.property_id) && (
-                <option key={prop.id} value={prop.id}>{prop.property_name} ({prop.property_no})</option>
-              )
+              <optgroup key={prop.id} label={`${prop.property_name} (${prop.property_no})`}>
+                {/* Show unit if it's Available OR if it's the one this tenant currently occupies */}
+                {prop.units.filter(u => u.status === 'Available' || u.id.toString() === formData.unit_id).map(unit => (
+                  <option key={unit.id} value={unit.id}>
+                    {unit.unit_number} - {unit.unit_type} (KSh {Number(unit.rent_amount).toLocaleString()})
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
-        <div>
+        
+        <div className="col-span-2">
           <label className="block text-sm text-gray-600 mb-1">Status</label>
           <select value={formData.status} className="w-full border p-2 rounded-lg" 
             onChange={(e) => setFormData({...formData, status: e.target.value})}>

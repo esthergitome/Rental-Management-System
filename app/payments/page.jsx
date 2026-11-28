@@ -79,7 +79,7 @@ export default function PaymentsPage() {
             <thead className="bg-gray-50 text-gray-600 border-b">
               <tr>
                 <th className="p-4 font-medium">Tenant</th>
-                <th className="p-4 font-medium">Property</th>
+                <th className="p-4 font-medium">Property / Unit</th>
                 <th className="p-4 font-medium">Amount</th>
                 <th className="p-4 font-medium">Month/Year</th>
                 <th className="p-4 font-medium">Status</th>
@@ -91,15 +91,15 @@ export default function PaymentsPage() {
               {payments.map((pay) => (
                 <tr key={pay.id} className="border-b hover:bg-gray-50">
                   <td className="p-4 font-medium">{pay.first_name} {pay.last_name}</td>
-                  <td className="p-4 text-blue-600">{pay.property_no}</td>
+                  
+                  {/* UPDATED LINE HERE */}
+                  <td className="p-4 text-blue-600">{pay.property_no} - {pay.unit_number}</td>
+                  
                   <td className="p-4">KSh {Number(pay.amount).toLocaleString()}</td>
                   <td className="p-4">{pay.month_paid} {pay.year_paid}</td>
-                  
-                  {/* Status is now plain text */}
                   <td className="p-4">
                     {pay.status}
                   </td>
-                  
                   <td className="p-4 font-medium">{pay.receipt_no}</td>
                   <td className="p-4 text-right flex justify-end gap-3">
                     

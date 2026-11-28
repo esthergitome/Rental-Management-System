@@ -5,10 +5,11 @@ export async function GET() {
   try {
     const db = await getConnection();
     const [rows] = await db.execute(`
-      SELECT payments.*, tenants.first_name, tenants.last_name, properties.property_no 
+      SELECT payments.*, tenants.first_name, tenants.last_name, properties.property_no, property_units.unit_number 
       FROM payments 
       LEFT JOIN tenants ON payments.tenant_id = tenants.id
-      LEFT JOIN properties ON payments.property_id = properties.id
+      LEFT JOIN property_units ON tenants.unit_id = property_units.id
+      LEFT JOIN properties ON property_units.property_id = properties.id
       ORDER BY payments.id DESC
     `);
     await db.end();
@@ -36,12 +37,11 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Failed to record payment' }, { status: 500 });
   }
 }
-
+// (Keep your existing PUT and DELETE methods here)
 export async function PUT(request) {
   try {
     const data = await request.json();
     const db = await getConnection();
-    
     await db.execute(
       'UPDATE payments SET tenant_id=?, property_id=?, amount=?, month_paid=?, year_paid=?, payment_date=?, status=? WHERE id=?',
       [data.tenant_id, data.property_id, data.amount, data.month_paid, data.year_paid, data.payment_date, data.status, data.id]

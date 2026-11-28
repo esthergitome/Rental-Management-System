@@ -5,9 +5,12 @@ export async function GET() {
   try {
     const db = await getConnection();
     const [rows] = await db.execute(`
-      SELECT tenants.*, properties.property_name 
+      SELECT tenants.*, 
+             property_units.unit_number, property_units.unit_type, property_units.rent_amount,
+             properties.property_name, properties.property_no 
       FROM tenants 
-      LEFT JOIN properties ON tenants.property_id = properties.id
+      LEFT JOIN property_units ON tenants.unit_id = property_units.id 
+      LEFT JOIN properties ON property_units.property_id = properties.id
       ORDER BY tenants.id DESC
     `);
     await db.end();
@@ -22,8 +25,8 @@ export async function POST(request) {
     const data = await request.json();
     const db = await getConnection();
     await db.execute(
-      'INSERT INTO tenants (first_name, last_name, phone, email, property_id, status) VALUES (?, ?, ?, ?, ?, ?)',
-      [data.first_name, data.last_name, data.phone, data.email, data.property_id || null, data.status]
+      'INSERT INTO tenants (first_name, last_name, phone, email, unit_id, property_id, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [data.first_name, data.last_name, data.phone, data.email, data.unit_id || null, data.property_id || null, data.status]
     );
     await db.end();
     return NextResponse.json({ success: true });
@@ -37,8 +40,8 @@ export async function PUT(request) {
     const data = await request.json();
     const db = await getConnection();
     await db.execute(
-      'UPDATE tenants SET first_name=?, last_name=?, phone=?, email=?, property_id=?, status=? WHERE id=?',
-      [data.first_name, data.last_name, data.phone, data.email, data.property_id || null, data.status, data.id]
+      'UPDATE tenants SET first_name=?, last_name=?, phone=?, email=?, unit_id=?, property_id=?, status=? WHERE id=?',
+      [data.first_name, data.last_name, data.phone, data.email, data.unit_id || null, data.property_id || null, data.status, data.id]
     );
     await db.end();
     return NextResponse.json({ success: true });
@@ -56,6 +59,6 @@ export async function DELETE(request) {
     await db.end();
     return NextResponse.json({ success: true });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to delete tenant. They may have payment records.' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to delete tenant' }, { status: 500 });
   }
 }
